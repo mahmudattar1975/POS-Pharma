@@ -8,21 +8,25 @@ public sealed class HardwareService
 {
     private static readonly string[] TerminalConnections = { "disabled", "mock", "tcp", "serial", "cloud" };
     private static readonly string[] DrawerConnections = { "disabled", "mock", "printer", "relay" };
+    private static readonly string[] CustomerDisplayConnections = { "disabled", "mock", "tcp" };
 
     private readonly HardwareSettingsStore _settings;
     private readonly CashDrawer _drawer;
     private readonly PaymentTerminal _terminal;
+    private readonly CustomerDisplay _display;
     private readonly HardwareEventLog _events;
 
     public HardwareService(
         HardwareSettingsStore settings,
         CashDrawer drawer,
         PaymentTerminal terminal,
+        CustomerDisplay display,
         HardwareEventLog events)
     {
         _settings = settings;
         _drawer = drawer;
         _terminal = terminal;
+        _display = display;
         _events = events;
     }
 
@@ -127,6 +131,11 @@ public sealed class HardwareService
 
     public TerminalStatusResult Status(string reference) => _terminal.Status(Settings, reference);
 
+    // Cosmetic output, not an audited movement: the display changes on every total. Failures are
+    // logged by the controller and never block the sale.
+    public Task<CustomerDisplayResult> ShowCustomerDisplayAsync(string? line1, string? line2, CancellationToken ct) =>
+        _display.ShowAsync(Settings, line1, line2, ct);
+
     // Same rules as the browser form (src/utils/hardware.ts): reject an impossible configuration
     // here too, because this endpoint can be called without the screen.
     private static void Validate(HardwareSettings s)
@@ -154,5 +163,20 @@ public sealed class HardwareService
             throw new HardwareException(400, "The relay port is required.");
         if (s.DrawerPin is not (0 or 1))
             throw new HardwareException(400, "The drawer kick pin must be 0 or 1.");
+
+        if (!CustomerDisplayConnections.Contains(s.CustomerDisplayConnection))
+            throw new HardwareException(400, "Unknown customer display connection.");
+        if (s.CustomerDisplayConnection != "disabled")
+        {
+            if (s.CustomerDisplayColumns is < 16 or > 40)
+                throw new HardwareException(400, "The customer display must have 16-40 columns.");
+            if (s.CustomerDisplayConnection == "tcp")
+            {
+                if (string.IsNullOrWhiteSpace(s.CustomerDisplayAddress))
+                    throw new HardwareException(400, "The customer display address is required.");
+                if (s.CustomerDisplayPort is < 1 or > 65535)
+                    throw new HardwareException(400, "The customer display port must be 1-65535.");
+            }
+        }
     }
 }

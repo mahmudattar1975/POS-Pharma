@@ -54,6 +54,7 @@ builder.Services.AddSingleton<HardwareEventLog>();
 builder.Services.AddSingleton<CashDrawer>();
 builder.Services.AddSingleton<MockTerminalState>();
 builder.Services.AddSingleton<PaymentTerminal>();
+builder.Services.AddSingleton<CustomerDisplay>();
 builder.Services.AddSingleton<HardwareService>();
 
 // The React frontend is a separate origin from this API, so auth is JWT bearer tokens (sent as

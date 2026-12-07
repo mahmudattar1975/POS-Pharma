@@ -112,6 +112,20 @@ public class HardwareController : Controller
         }
     }
 
+    // POST /Hardware/ShowCustomerDisplay - two short ASCII lines on the customer display.
+    [HttpPost]
+    public async Task<IActionResult> ShowCustomerDisplay([FromBody] CustomerDisplayRequest request, CancellationToken ct)
+    {
+        try
+        {
+            return Ok(await _hardware.ShowCustomerDisplayAsync(request.Line1, request.Line2, ct));
+        }
+        catch (Exception ex)
+        {
+            return Fail(ex);
+        }
+    }
+
     private IActionResult Fail(Exception ex)
     {
         if (ex is HardwareException hardware)

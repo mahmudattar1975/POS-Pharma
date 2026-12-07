@@ -26,6 +26,11 @@ public sealed class HardwareSettings
     public bool OpenDrawerOnCashSale { get; set; } = true;
     public bool OpenDrawerOnCashRefund { get; set; } = true;
     public bool OpenDrawerOnShiftOpen { get; set; } = true;
+
+    public string CustomerDisplayConnection { get; set; } = "disabled";
+    public string CustomerDisplayAddress { get; set; } = "127.0.0.1";
+    public int CustomerDisplayPort { get; set; }
+    public int CustomerDisplayColumns { get; set; } = 20;
 }
 
 // One JSON file next to the service (hardware-settings.json). A single writer (this app) and a
