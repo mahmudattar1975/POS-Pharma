@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using PharmaApp.DataBase;
 using PharmaApp.Entity.Models;
+using PharmaApp.Hardware;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -45,6 +46,15 @@ builder.Services.AddControllersWithViews()
         options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles);
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(connectionString));
+
+// Hardware at the till: one long-lived service owns the drawer/terminal drivers so two requests
+// cannot interleave bytes on the same port. Drivers are resolved per call from the settings file.
+builder.Services.AddSingleton<HardwareSettingsStore>();
+builder.Services.AddSingleton<HardwareEventLog>();
+builder.Services.AddSingleton<CashDrawer>();
+builder.Services.AddSingleton<MockTerminalState>();
+builder.Services.AddSingleton<PaymentTerminal>();
+builder.Services.AddSingleton<HardwareService>();
 
 // The React frontend is a separate origin from this API, so auth is JWT bearer tokens (sent as
 // "Authorization: Bearer <token>") rather than cookies - no cross-origin cookie/CORS-credentials
@@ -87,6 +97,12 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    // A fresh PC has no database yet - and db.Cashiers.Any() below would be the very first
+    // touch of a missing schema, crashing the app with "Invalid object name" instead of
+    // provisioning. Applying pending migrations here makes first run self-sufficient (and is a
+    // no-op every later startup once the schema matches). Prefer explicit control? Run
+    // `dotnet ef database update` and remove this line.
+    db.Database.Migrate();
     if (!db.Cashiers.Any())
     {
         var hasher = new PasswordHasher<Cashier>();
