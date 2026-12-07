@@ -2,3 +2,10 @@
 # HardwareSettingsStore / HardwareEventLog; each till has its own copy.
 hardware-settings.json
 hardware-events.jsonl
+
+# Build output - restored by `dotnet build`.
+bin/
+obj/
+
+# Local configuration (dev connection string / JWT key live here).
+appsettings.json
