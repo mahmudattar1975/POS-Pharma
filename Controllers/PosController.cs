@@ -26,7 +26,7 @@ public class PosController : Controller
     public class PosItemResponse
     {
         public int Id { get; set; }
-        public int ItemId { get; set; }
+        public string Barcode { get; set; } = default!;
         public string ItemName { get; set; } = default!;
         public decimal Qty { get; set; }
         public decimal UnitPrice { get; set; }
@@ -77,7 +77,7 @@ public class PosController : Controller
         Items = p.Items.Select(i => new PosItemResponse
         {
             Id = i.Id,
-            ItemId = i.ItemId,
+            Barcode = i.Barcode,
             ItemName = i.ItemName,
             Qty = i.Qty,
             UnitPrice = i.UnitPrice,
@@ -121,7 +121,7 @@ public class PosController : Controller
     // recompute pricing a second time from a separate catalog. So UnitPrice/VatRate/LineTotal here
     // are what the cashier's screen actually charged (post all discounts), trusted as given - the
     // one thing still computed authoritatively server-side is the commission itself (the rate is
-    // never client-controlled, looked up from CommissionItem by the resolved ItemId).
+    // never client-controlled, looked up from CommissionItem by the line's barcode).
     public class CreatePosLineRequest
     {
         public string Barcode { get; set; } = default!;
@@ -184,21 +184,13 @@ public class PosController : Controller
             if (line.Qty <= 0) return BadRequest($"Item '{line.Name}': quantity must be greater than zero.");
             if (string.IsNullOrWhiteSpace(line.Barcode)) return BadRequest($"Item '{line.Name}' has no barcode to match against the commission list.");
 
-            // First time this barcode is seen, register it - the React catalog is the real source
-            // of truth for the item master, dotnet-pos only needs a stable Id per barcode to match
-            // CommissionItem against (see Item.cs's comment on why not matching by name).
-            var item = await _db.Items.FirstOrDefaultAsync(i => i.Code == line.Barcode);
-            if (item == null)
-            {
-                item = new Item { Code = line.Barcode, Name = line.Name, SalePrice = line.UnitPrice, VatRate = line.VatRate, IsActive = true };
-                _db.Items.Add(item);
-            }
-
-            var commission = await ComputeCommission(item.Id, line.Qty, line.UnitPrice, today);
+            // dbo.items (owned by the React app) is the only item master; this backend keeps just
+            // the barcode snapshot on the line and matches CommissionItem by that barcode.
+            var commission = await ComputeCommission(line.Barcode, line.Qty, line.UnitPrice, today);
 
             sale.Items.Add(new PosItem
             {
-                Item = item,
+                Barcode = line.Barcode,
                 ItemName = line.Name,
                 Qty = line.Qty,
                 UnitPrice = line.UnitPrice,
@@ -239,10 +231,10 @@ public class PosController : Controller
     // Shared commission lookup. The amount is computed once here and stored on the PosItem as a
     // snapshot - a later edit to CommissionItem's rate must never retroactively change what a
     // past month's commission report shows.
-    private async Task<decimal> ComputeCommission(int itemId, decimal qty, decimal unitPrice, DateTime onDate)
+    private async Task<decimal> ComputeCommission(string barcode, decimal qty, decimal unitPrice, DateTime onDate)
     {
         var rate = await _db.CommissionItems
-            .Where(c => c.ItemId == itemId && c.IsActive && c.ActiveFrom <= onDate && onDate <= c.ActiveTo)
+            .Where(c => c.Barcode == barcode && c.IsActive && c.ActiveFrom <= onDate && onDate <= c.ActiveTo)
             .FirstOrDefaultAsync();
 
         if (rate == null) return 0;

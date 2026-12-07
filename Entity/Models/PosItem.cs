@@ -13,9 +13,11 @@ namespace PharmaApp.Entity.Models
         public int PosId { get; set; }
         public Pos? Pos { get; set; }
 
-        [ForeignKey(nameof(Item))]
-        public int ItemId { get; set; }
-        public Item? Item { get; set; }
+        // Barcode snapshot - the stable key shared with dbo.items (the only item master). No FK:
+        // the dotnet-pos database may be separate from the React app's database, and the barcode is
+        // already what both sides agree on.
+        [Required, MaxLength(100)]
+        public string Barcode { get; set; } = default!;
 
         // Snapshot of the item's name at time of sale - the printed/historical receipt never
         // changes even if the catalog item is later renamed.

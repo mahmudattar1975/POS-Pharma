@@ -30,9 +30,8 @@ public class CommissionItemController : Controller
     public class CommissionItemResponse
     {
         public int Id { get; set; }
-        public int ItemId { get; set; }
+        public string Barcode { get; set; } = default!;
         public string ItemName { get; set; } = default!;
-        public string? Barcode { get; set; }
         public CommissionType CommissionType { get; set; }
         public decimal CommissionValue { get; set; }
         public DateTime ActiveFrom { get; set; }
@@ -43,9 +42,8 @@ public class CommissionItemController : Controller
     private static CommissionItemResponse ToResponse(CommissionItem c) => new()
     {
         Id = c.Id,
-        ItemId = c.ItemId,
-        ItemName = c.Item?.Name ?? string.Empty,
-        Barcode = c.Item?.Code,
+        Barcode = c.Barcode,
+        ItemName = c.ItemName ?? c.Barcode,
         CommissionType = c.CommissionType,
         CommissionValue = c.CommissionValue,
         ActiveFrom = c.ActiveFrom,
@@ -58,7 +56,6 @@ public class CommissionItemController : Controller
     {
         if (!await IsCurrentUserAdmin()) return Forbid();
         var list = await _db.CommissionItems
-            .Include(c => c.Item)
             .OrderByDescending(c => c.Id)
             .ToListAsync();
         return Ok(list.Select(ToResponse));
@@ -67,8 +64,8 @@ public class CommissionItemController : Controller
     public class UpsertCommissionItemRequest
     {
         public string Barcode { get; set; } = default!;
-        // Only used to register the item if dotnet-pos has never seen this barcode before (e.g.
-        // it hasn't been sold here yet) - ignored if the item already exists.
+        // Display-name snapshot for the commission list/report; optional because the line/report can
+        // fall back to the barcode when an older row has no name.
         public string? ItemName { get; set; }
         public CommissionType CommissionType { get; set; } = CommissionType.Flat;
         public decimal CommissionValue { get; set; }
@@ -85,22 +82,15 @@ public class CommissionItemController : Controller
         if (request.CommissionValue <= 0) return BadRequest("Commission value must be greater than zero.");
         if (request.ActiveTo < request.ActiveFrom) return BadRequest("Active-to date must be on or after active-from date.");
 
-        var item = await _db.Items.FirstOrDefaultAsync(i => i.Code == request.Barcode);
-        if (item == null)
-        {
-            if (string.IsNullOrWhiteSpace(request.ItemName))
-                return BadRequest("That barcode hasn't been sold here before - provide itemName to register it.");
-            item = new Item { Code = request.Barcode, Name = request.ItemName, IsActive = true };
-            _db.Items.Add(item);
-        }
-        else if (await _db.CommissionItems.AnyAsync(c => c.ItemId == item.Id && c.IsActive))
+        if (await _db.CommissionItems.AnyAsync(c => c.Barcode == request.Barcode && c.IsActive))
         {
             return BadRequest("This item already has an active commission rate. Deactivate it before adding a new one.");
         }
 
         var commissionItem = new CommissionItem
         {
-            Item = item,
+            Barcode = request.Barcode,
+            ItemName = request.ItemName,
             CommissionType = request.CommissionType,
             CommissionValue = request.CommissionValue,
             ActiveFrom = request.ActiveFrom,
@@ -127,7 +117,7 @@ public class CommissionItemController : Controller
     public async Task<IActionResult> Update(int id, [FromBody] UpdateCommissionItemRequest request)
     {
         if (!await IsCurrentUserAdmin()) return Forbid();
-        var commissionItem = await _db.CommissionItems.Include(c => c.Item).FirstOrDefaultAsync(c => c.Id == id);
+        var commissionItem = await _db.CommissionItems.FirstOrDefaultAsync(c => c.Id == id);
         if (commissionItem == null) return NotFound();
         if (request.CommissionValue <= 0) return BadRequest("Commission value must be greater than zero.");
         if (request.ActiveTo < request.ActiveFrom) return BadRequest("Active-to date must be on or after active-from date.");

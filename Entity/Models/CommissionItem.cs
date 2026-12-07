@@ -20,9 +20,14 @@ namespace PharmaApp.Entity.Models
         [Key]
         public int Id { get; set; }
 
-        [ForeignKey(nameof(Item))]
-        public int ItemId { get; set; }
-        public Item? Item { get; set; }
+        // Barcode shared with dbo.items.Barcode - the stable key for commission matching. No FK:
+        // the dotnet-pos database may be separate from the React app's database.
+        [Required, MaxLength(100)]
+        public string Barcode { get; set; } = default!;
+
+        // Display-name snapshot, so the commission list/report never needs a cross-database join.
+        [MaxLength(150)]
+        public string? ItemName { get; set; }
 
         public CommissionType CommissionType { get; set; } = CommissionType.Flat;
 

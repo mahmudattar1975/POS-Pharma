@@ -72,6 +72,11 @@ namespace dotnetpos.Migrations
                     b.Property<DateTime>("ActiveTo")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("Barcode")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<int>("CommissionType")
                         .HasColumnType("int");
 
@@ -81,49 +86,15 @@ namespace dotnetpos.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
-                    b.Property<int>("ItemId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ItemId");
-
-                    b.ToTable("commission_item");
-                });
-
-            modelBuilder.Entity("PharmaApp.Entity.Models.Item", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Code")
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
+                    b.Property<string>("ItemName")
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
-                    b.Property<decimal>("SalePrice")
-                        .HasColumnType("decimal(18,4)");
-
-                    b.Property<decimal>("VatRate")
-                        .HasColumnType("decimal(5,4)");
-
                     b.HasKey("Id");
 
-                    b.HasIndex("Code")
-                        .IsUnique()
-                        .HasFilter("[Code] IS NOT NULL");
+                    b.HasIndex("Barcode");
 
-                    b.ToTable("item");
+                    b.ToTable("commission_item");
                 });
 
             modelBuilder.Entity("PharmaApp.Entity.Models.Pos", b =>
@@ -194,11 +165,13 @@ namespace dotnetpos.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Barcode")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<decimal>("CommissionAmount")
                         .HasColumnType("decimal(18,4)");
-
-                    b.Property<int>("ItemId")
-                        .HasColumnType("int");
 
                     b.Property<string>("ItemName")
                         .IsRequired()
@@ -225,7 +198,7 @@ namespace dotnetpos.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ItemId");
+                    b.HasIndex("Barcode");
 
                     b.HasIndex("PosId");
 
@@ -368,17 +341,6 @@ namespace dotnetpos.Migrations
                     b.ToTable("shift");
                 });
 
-            modelBuilder.Entity("PharmaApp.Entity.Models.CommissionItem", b =>
-                {
-                    b.HasOne("PharmaApp.Entity.Models.Item", "Item")
-                        .WithMany()
-                        .HasForeignKey("ItemId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Item");
-                });
-
             modelBuilder.Entity("PharmaApp.Entity.Models.Pos", b =>
                 {
                     b.HasOne("PharmaApp.Entity.Models.Cashier", "Cashier")
@@ -400,19 +362,11 @@ namespace dotnetpos.Migrations
 
             modelBuilder.Entity("PharmaApp.Entity.Models.PosItem", b =>
                 {
-                    b.HasOne("PharmaApp.Entity.Models.Item", "Item")
-                        .WithMany()
-                        .HasForeignKey("ItemId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.HasOne("PharmaApp.Entity.Models.Pos", "Pos")
                         .WithMany("Items")
                         .HasForeignKey("PosId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.Navigation("Item");
 
                     b.Navigation("Pos");
                 });
