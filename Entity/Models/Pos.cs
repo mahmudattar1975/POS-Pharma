@@ -18,7 +18,12 @@ namespace PharmaApp.Entity.Models
         Cash = 1,
         Card = 2,
         Insurance = 3,
-        Points = 4
+        Points = 4,
+        // Any non-standard tender the POS frontend's "Other" row represents (store credit note,
+        // gift certificate, etc.). Not cash, so ShiftController's expected-cash reconciliation
+        // correctly ignores it - same treatment Points gets. Numeric value must stay in sync with
+        // Pharmacy-App's src/types/pos.ts POS_PAYMENT_METHOD.
+        Other = 5
     }
 
     [Table("pos")]
