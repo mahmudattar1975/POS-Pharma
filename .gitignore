@@ -1,0 +1,4 @@
+# Per-terminal hardware configuration and audit trail. Written at runtime by
+# HardwareSettingsStore / HardwareEventLog; each till has its own copy.
+hardware-settings.json
+hardware-events.jsonl
