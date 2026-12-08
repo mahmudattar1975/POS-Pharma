@@ -2,6 +2,7 @@ using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.IdentityModel.Tokens;
 using PharmaApp.DataBase;
 using PharmaApp.Entity.Models;
@@ -45,7 +46,11 @@ builder.Services.AddControllersWithViews()
     .AddJsonOptions(options =>
         options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles);
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(connectionString));
+    options.UseSqlServer(connectionString)
+        // dbo.items.id is DECIMAL(8,0) and Item.Id is configured as precision 8 scale 0, so no
+        // value can truncate. EF still warns for EVERY decimal key (verified with a probe entity
+        // that had HasPrecision(8,0) and warned too), so silence exactly that advisory event.
+        .ConfigureWarnings(w => w.Ignore(SqlServerEventId.DecimalTypeKeyWarning)));
 
 // Hardware at the till: one long-lived service owns the drawer/terminal drivers so two requests
 // cannot interleave bytes on the same port. Drivers are resolved per call from the settings file.
