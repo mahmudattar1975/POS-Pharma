@@ -103,10 +103,6 @@ namespace PharmaApp.DataBase
             modelBuilder.Entity<Item>().HasIndex(i => i.SfdaRegistrationNo).HasDatabaseName("items_sfdaRegistrationNo_idx");
             modelBuilder.Entity<Item>().HasIndex(i => i.IsActive).HasDatabaseName("items_isActive_idx");
             modelBuilder.Entity<Item>().HasIndex(i => new { i.NameEn, i.Id }).HasDatabaseName("IX_items_nameEn_id");
-            // dbo.items.id/itemNo are DECIMAL(8,0). A Column(TypeName) sets the store type but not
-            // EF's precision facet, and a decimal KEY without it raises a truncation warning.
-            modelBuilder.Entity<Item>().Property(i => i.Id).HasPrecision(8, 0);
-            modelBuilder.Entity<Item>().Property(i => i.ItemNo).HasPrecision(8, 0);
 
             modelBuilder.Entity<ItemBarcode>().HasIndex(b => b.Barcode).IsUnique().HasDatabaseName("ItemBarcodes_Barcode_key");
             modelBuilder.Entity<ItemBarcode>().HasIndex(b => b.ItemId).HasDatabaseName("ItemBarcodes_ItemId_idx");
