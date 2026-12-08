@@ -37,6 +37,11 @@ namespace PharmaApp.DataBase
         public DbSet<Batch> Batches { get; set; }
         public DbSet<ReceivingBackupEvent> ReceivingBackupEvents { get; set; }
         public DbSet<Offer> Offers { get; set; }
+        public DbSet<DocumentCounter> DocumentCounters { get; set; }
+        public DbSet<PurchaseInvoiceMirror> PurchaseInvoiceMirrors { get; set; }
+        public DbSet<PurchaseLineMirror> PurchaseLineMirrors { get; set; }
+        public DbSet<StockTransfer> StockTransfers { get; set; }
+        public DbSet<StockTransferLine> StockTransferLines { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -126,6 +131,46 @@ namespace PharmaApp.DataBase
             modelBuilder.Entity<Batch>().HasIndex(b => new { b.CompanyId, b.BranchId, b.ItemId, b.BatchNo }).HasDatabaseName("batches_companyId_branchId_itemId_batchNo_idx");
             modelBuilder.Entity<ReceivingBackupEvent>().HasIndex(e => new { e.BranchId, e.ItemId, e.BatchNo }).HasDatabaseName("receiving_backup_events_branch_item_batch_idx");
             modelBuilder.Entity<ReceivingBackupEvent>().HasIndex(e => new { e.CompanyId, e.BranchId, e.ItemId, e.BatchNo }).HasDatabaseName("receiving_backup_events_companyId_branchId_itemId_batchNo_idx");
+
+            // Purchasing mirror (dbo.purchase_invoices/purchase_lines + document_counters).
+            // The branch FK is composite (companyId, branchId) -> branches(companyId, id),
+            // backed by UX_branches_companyId_id; lines cascade from their invoice.
+            modelBuilder.Entity<DocumentCounter>().HasKey(c => new { c.CompanyId, c.BranchId, c.DocKind });
+            modelBuilder.Entity<Branch>().HasIndex(b => new { b.CompanyId, b.Id }).IsUnique().HasDatabaseName("UX_branches_companyId_id");
+            modelBuilder.Entity<PurchaseInvoiceMirror>()
+                .HasOne(p => p.Branch).WithMany()
+                .HasForeignKey(p => new { p.CompanyId, p.BranchId })
+                .HasPrincipalKey(b => new { b.CompanyId, b.Id })
+                .OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<PurchaseInvoiceMirror>().HasIndex(p => p.InvoiceNo).IsUnique().HasDatabaseName("purchase_invoices_invoiceNo_key");
+            modelBuilder.Entity<PurchaseInvoiceMirror>().HasIndex(p => new { p.CompanyId, p.BranchId, p.Date }).HasDatabaseName("purchase_invoices_companyId_branchId_date_idx");
+            modelBuilder.Entity<PurchaseInvoiceMirror>().HasIndex(p => p.CompanyId).HasDatabaseName("purchase_invoices_companyId_idx");
+            modelBuilder.Entity<PurchaseInvoiceMirror>().HasIndex(p => p.VendorInvoiceNo).HasDatabaseName("purchase_invoices_vendorInvoiceNo_idx");
+            modelBuilder.Entity<PurchaseLineMirror>().HasOne(l => l.PurchaseInvoice).WithMany(p => p.Lines).HasForeignKey(l => l.PurchaseInvoiceId).OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<PurchaseLineMirror>().Property(l => l.Id).HasDefaultValueSql("NEWID()");
+            modelBuilder.Entity<PurchaseLineMirror>().HasIndex(l => l.ItemId).HasDatabaseName("purchase_lines_itemId_idx");
+            modelBuilder.Entity<PurchaseLineMirror>().HasIndex(l => l.PurchaseInvoiceId).HasDatabaseName("purchase_lines_purchaseInvoiceId_idx");
+
+            // Stock-transfer ledger (dbo.stock_transfers/stock_transfer_lines), owned by the
+            // React app server. Both branch FKs are composite (companyId, branchId) ->
+            // branches(companyId, id) via UX_branches_companyId_id; lines cascade.
+            modelBuilder.Entity<StockTransfer>()
+                .HasOne(t => t.FromBranch).WithMany()
+                .HasForeignKey(t => new { t.CompanyId, t.FromBranchId })
+                .HasPrincipalKey(b => new { b.CompanyId, b.Id })
+                .OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<StockTransfer>()
+                .HasOne(t => t.ToBranch).WithMany()
+                .HasForeignKey(t => new { t.CompanyId, t.ToBranchId })
+                .HasPrincipalKey(b => new { b.CompanyId, b.Id })
+                .OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<StockTransfer>().HasIndex(t => t.TransferNo).IsUnique().HasDatabaseName("stock_transfers_transferNo_key");
+            modelBuilder.Entity<StockTransfer>().HasIndex(t => new { t.CompanyId, t.Status, t.RequestedAt }).HasDatabaseName("stock_transfers_companyId_status_requestedAt_idx");
+            modelBuilder.Entity<StockTransfer>().HasIndex(t => new { t.CompanyId, t.FromBranchId, t.Status }).HasDatabaseName("stock_transfers_companyId_fromBranchId_status_idx");
+            modelBuilder.Entity<StockTransfer>().HasIndex(t => new { t.CompanyId, t.ToBranchId, t.Status }).HasDatabaseName("stock_transfers_companyId_toBranchId_status_idx");
+            modelBuilder.Entity<StockTransferLine>().HasOne(l => l.Transfer).WithMany(t => t.Lines).HasForeignKey(l => l.TransferId).OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<StockTransferLine>().HasIndex(l => new { l.TransferId, l.LineNo }).IsUnique().HasDatabaseName("stock_transfer_lines_transferId_lineNo_key");
+            modelBuilder.Entity<StockTransferLine>().HasIndex(l => l.TransferId).HasDatabaseName("stock_transfer_lines_transferId_idx");
         }
     }
 }

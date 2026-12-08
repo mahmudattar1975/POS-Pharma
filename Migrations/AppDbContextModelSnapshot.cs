@@ -150,6 +150,10 @@ namespace dotnetpos.Migrations
                     b.HasIndex("IsActive")
                         .HasDatabaseName("branches_isActive_idx");
 
+                    b.HasIndex("CompanyId", "Id")
+                        .IsUnique()
+                        .HasDatabaseName("UX_branches_companyId_id");
+
                     b.ToTable("branches");
                 });
 
@@ -369,6 +373,31 @@ namespace dotnetpos.Migrations
                         .IsUnique();
 
                     b.ToTable("CustVendor");
+                });
+
+            modelBuilder.Entity("PharmaApp.Entity.Models.DocumentCounter", b =>
+                {
+                    b.Property<string>("CompanyId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("BranchId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("DocKind")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("NextValue")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("CompanyId", "BranchId", "DocKind");
+
+                    b.ToTable("document_counters");
                 });
 
             modelBuilder.Entity("PharmaApp.Entity.Models.Item", b =>
@@ -1067,6 +1096,201 @@ namespace dotnetpos.Migrations
                     b.ToTable("pos_return_item");
                 });
 
+            modelBuilder.Entity("PharmaApp.Entity.Models.PurchaseInvoiceMirror", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("BranchId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("CompanyId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("CostCenterId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("InvoiceNo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<bool>("IsReturn")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("NetExclVat")
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("OriginalInvoiceNo")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("PartyType")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ReceivedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ReceivedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal>("SubtotalExclVat")
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<decimal>("TotalBonusValue")
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<decimal>("TotalDiscount")
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<decimal>("TotalInclVat")
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<decimal>("TotalVatAmount")
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("VendorId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("VendorInvoiceNo")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("VendorNameAr")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("VendorNameEn")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("VendorNo")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId")
+                        .HasDatabaseName("purchase_invoices_companyId_idx");
+
+                    b.HasIndex("InvoiceNo")
+                        .IsUnique()
+                        .HasDatabaseName("purchase_invoices_invoiceNo_key");
+
+                    b.HasIndex("VendorInvoiceNo")
+                        .HasDatabaseName("purchase_invoices_vendorInvoiceNo_idx");
+
+                    b.HasIndex("CompanyId", "BranchId", "Date")
+                        .HasDatabaseName("purchase_invoices_companyId_branchId_date_idx");
+
+                    b.ToTable("purchase_invoices");
+                });
+
+            modelBuilder.Entity("PharmaApp.Entity.Models.PurchaseLineMirror", b =>
+                {
+                    b.Property<string>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasDefaultValueSql("NEWID()");
+
+                    b.Property<string>("BatchNo")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("BonusQty")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ExpiryDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("ItemId")
+                        .HasColumnType("decimal(8,0)");
+
+                    b.Property<string>("ItemIdText")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ItemNameAr")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("ItemNameEn")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("LineIdText")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal>("NetExclVat")
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<decimal>("PurchaseDiscountPercent")
+                        .HasColumnType("decimal(6,4)");
+
+                    b.Property<string>("PurchaseInvoiceId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("Qty")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("TotalInclVat")
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<int>("TotalQty")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("UnitCostPrice")
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<decimal>("UnitPurchasePrice")
+                        .HasColumnType("decimal(12,3)");
+
+                    b.Property<decimal>("VatAmount")
+                        .HasColumnType("decimal(12,3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ItemId")
+                        .HasDatabaseName("purchase_lines_itemId_idx");
+
+                    b.HasIndex("PurchaseInvoiceId")
+                        .HasDatabaseName("purchase_lines_purchaseInvoiceId_idx");
+
+                    b.ToTable("purchase_lines");
+                });
+
             modelBuilder.Entity("PharmaApp.Entity.Models.ReceivingBackupEvent", b =>
                 {
                     b.Property<string>("Id")
@@ -1467,6 +1691,138 @@ namespace dotnetpos.Migrations
                     b.ToTable("shift");
                 });
 
+            modelBuilder.Entity("PharmaApp.Entity.Models.StockTransfer", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("CompanyId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DecidedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DecidedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("DecisionNote")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("FromBranchId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("RequestedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RequestedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("ToBranchId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("TransferNo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TransferNo")
+                        .IsUnique()
+                        .HasDatabaseName("stock_transfers_transferNo_key");
+
+                    b.HasIndex("CompanyId", "FromBranchId", "Status")
+                        .HasDatabaseName("stock_transfers_companyId_fromBranchId_status_idx");
+
+                    b.HasIndex("CompanyId", "Status", "RequestedAt")
+                        .HasDatabaseName("stock_transfers_companyId_status_requestedAt_idx");
+
+                    b.HasIndex("CompanyId", "ToBranchId", "Status")
+                        .HasDatabaseName("stock_transfers_companyId_toBranchId_status_idx");
+
+                    b.ToTable("stock_transfers");
+                });
+
+            modelBuilder.Entity("PharmaApp.Entity.Models.StockTransferLine", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("BatchNo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("ItemId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ItemNameAr")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("ItemNameEn")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal>("ItemRowId")
+                        .HasColumnType("decimal(8,0)");
+
+                    b.Property<int>("LineNo")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Qty")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TransferId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal?>("UnitCost")
+                        .HasColumnType("decimal(12,3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TransferId")
+                        .HasDatabaseName("stock_transfer_lines_transferId_idx");
+
+                    b.HasIndex("TransferId", "LineNo")
+                        .IsUnique()
+                        .HasDatabaseName("stock_transfer_lines_transferId_lineNo_key");
+
+                    b.ToTable("stock_transfer_lines");
+                });
+
             modelBuilder.Entity("PharmaApp.Entity.Models.Unit", b =>
                 {
                     b.Property<int>("UnitID")
@@ -1704,6 +2060,29 @@ namespace dotnetpos.Migrations
                     b.Navigation("PosReturn");
                 });
 
+            modelBuilder.Entity("PharmaApp.Entity.Models.PurchaseInvoiceMirror", b =>
+                {
+                    b.HasOne("PharmaApp.Entity.Models.Branch", "Branch")
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "BranchId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Branch");
+                });
+
+            modelBuilder.Entity("PharmaApp.Entity.Models.PurchaseLineMirror", b =>
+                {
+                    b.HasOne("PharmaApp.Entity.Models.PurchaseInvoiceMirror", "PurchaseInvoice")
+                        .WithMany("Lines")
+                        .HasForeignKey("PurchaseInvoiceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("PurchaseInvoice");
+                });
+
             modelBuilder.Entity("PharmaApp.Entity.Models.ReturnLine", b =>
                 {
                     b.HasOne("PharmaApp.Entity.Models.ReturnRecord", "ReturnRecord")
@@ -1748,6 +2127,38 @@ namespace dotnetpos.Migrations
                     b.Navigation("Cashier");
                 });
 
+            modelBuilder.Entity("PharmaApp.Entity.Models.StockTransfer", b =>
+                {
+                    b.HasOne("PharmaApp.Entity.Models.Branch", "FromBranch")
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "FromBranchId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PharmaApp.Entity.Models.Branch", "ToBranch")
+                        .WithMany()
+                        .HasForeignKey("CompanyId", "ToBranchId")
+                        .HasPrincipalKey("CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("FromBranch");
+
+                    b.Navigation("ToBranch");
+                });
+
+            modelBuilder.Entity("PharmaApp.Entity.Models.StockTransferLine", b =>
+                {
+                    b.HasOne("PharmaApp.Entity.Models.StockTransfer", "Transfer")
+                        .WithMany("Lines")
+                        .HasForeignKey("TransferId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Transfer");
+                });
+
             modelBuilder.Entity("PharmaApp.Entity.Models.UnitLegacyCode", b =>
                 {
                     b.HasOne("PharmaApp.Entity.Models.Unit", "Unit")
@@ -1785,6 +2196,11 @@ namespace dotnetpos.Migrations
                     b.Navigation("Items");
                 });
 
+            modelBuilder.Entity("PharmaApp.Entity.Models.PurchaseInvoiceMirror", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
             modelBuilder.Entity("PharmaApp.Entity.Models.ReturnRecord", b =>
                 {
                     b.Navigation("Lines");
@@ -1804,6 +2220,11 @@ namespace dotnetpos.Migrations
                     b.Navigation("Returns");
 
                     b.Navigation("Sales");
+                });
+
+            modelBuilder.Entity("PharmaApp.Entity.Models.StockTransfer", b =>
+                {
+                    b.Navigation("Lines");
                 });
 
             modelBuilder.Entity("PharmaApp.Entity.Models.Unit", b =>
