@@ -42,6 +42,10 @@ namespace PharmaApp.DataBase
         public DbSet<PurchaseLineMirror> PurchaseLineMirrors { get; set; }
         public DbSet<StockTransfer> StockTransfers { get; set; }
         public DbSet<StockTransferLine> StockTransferLines { get; set; }
+        public DbSet<DeliverySetting> DeliverySettings { get; set; }
+        public DbSet<Courier> Couriers { get; set; }
+        public DbSet<DeliveryOrder> DeliveryOrders { get; set; }
+        public DbSet<DeliveryOrderLine> DeliveryOrderLines { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -58,6 +62,14 @@ namespace PharmaApp.DataBase
             // commission lookup and per-item reporting queries.
             modelBuilder.Entity<PosItem>().HasIndex(i => i.Barcode);
             modelBuilder.Entity<CommissionItem>().HasIndex(c => c.Barcode);
+
+            // Optional checkout retry key. Filtered uniqueness preserves legacy rows and permits
+            // any number of callers that omit the key, while making concurrent retries safe.
+            modelBuilder.Entity<Pos>()
+                .HasIndex(p => p.IdempotencyKey)
+                .IsUnique()
+                .HasFilter("[IdempotencyKey] IS NOT NULL")
+                .HasDatabaseName("IX_pos_IdempotencyKey");
 
             // Stable text keys shared with the React app's Prisma models (unique there too).
             modelBuilder.Entity<CustVendor>().HasIndex(v => v.VendorNo).IsUnique();
@@ -171,6 +183,45 @@ namespace PharmaApp.DataBase
             modelBuilder.Entity<StockTransferLine>().HasOne(l => l.Transfer).WithMany(t => t.Lines).HasForeignKey(l => l.TransferId).OnDelete(DeleteBehavior.Cascade);
             modelBuilder.Entity<StockTransferLine>().HasIndex(l => new { l.TransferId, l.LineNo }).IsUnique().HasDatabaseName("stock_transfer_lines_transferId_lineNo_key");
             modelBuilder.Entity<StockTransferLine>().HasIndex(l => l.TransferId).HasDatabaseName("stock_transfer_lines_transferId_idx");
+
+            // Delivery ledger (dbo.delivery_settings/couriers/delivery_orders/delivery_order_lines),
+            // owned by the React app server. Branch FKs are composite (companyId, branchId) ->
+            // branches(companyId, id); the courier FK is composite via UX_couriers_company_branch_id.
+            modelBuilder.Entity<DeliverySetting>().HasKey(s => new { s.CompanyId, s.BranchId });
+            modelBuilder.Entity<DeliverySetting>()
+                .HasOne(s => s.Branch).WithMany()
+                .HasForeignKey(s => new { s.CompanyId, s.BranchId })
+                .HasPrincipalKey(b => new { b.CompanyId, b.Id })
+                .HasConstraintName("FK_delivery_settings_branch_company")
+                .OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<Courier>().HasIndex(c => new { c.CompanyId, c.BranchId, c.Id }).IsUnique().HasDatabaseName("UX_couriers_company_branch_id");
+            modelBuilder.Entity<Courier>().HasIndex(c => new { c.CompanyId, c.BranchId }).HasDatabaseName("couriers_companyId_branchId_idx");
+            modelBuilder.Entity<Courier>()
+                .HasOne(c => c.Branch).WithMany()
+                .HasForeignKey(c => new { c.CompanyId, c.BranchId })
+                .HasPrincipalKey(b => new { b.CompanyId, b.Id })
+                .HasConstraintName("FK_couriers_branch_company")
+                .OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<DeliveryOrder>()
+                .HasOne(o => o.Branch).WithMany()
+                .HasForeignKey(o => new { o.CompanyId, o.BranchId })
+                .HasPrincipalKey(b => new { b.CompanyId, b.Id })
+                .HasConstraintName("FK_delivery_orders_branch_company")
+                .OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<DeliveryOrder>()
+                .HasOne(o => o.Courier).WithMany(c => c.Orders)
+                .HasForeignKey(o => new { o.CompanyId, o.BranchId, o.CourierId })
+                .HasPrincipalKey(c => new { c.CompanyId, c.BranchId, c.Id })
+                .HasConstraintName("FK_delivery_orders_courier_company_branch")
+                .OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<DeliveryOrder>().HasIndex(o => o.OrderNo).IsUnique().HasDatabaseName("delivery_orders_orderNo_key");
+            modelBuilder.Entity<DeliveryOrder>().HasIndex(o => new { o.CompanyId, o.BranchId, o.Status }).HasDatabaseName("delivery_orders_companyId_branchId_status_idx");
+            modelBuilder.Entity<DeliveryOrder>().HasIndex(o => new { o.CompanyId, o.Status, o.RequestedAt }).HasDatabaseName("delivery_orders_companyId_status_requestedAt_idx");
+            modelBuilder.Entity<DeliveryOrder>().HasIndex(o => new { o.BranchId, o.Status }).HasDatabaseName("delivery_orders_branchId_status_idx");
+            modelBuilder.Entity<DeliveryOrderLine>().HasOne(l => l.Order).WithMany(o => o.Lines).HasForeignKey(l => l.OrderId).HasConstraintName("FK_delivery_order_lines_order").OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<DeliveryOrderLine>().Property(l => l.Id).HasDefaultValueSql("NEWID()");
+            modelBuilder.Entity<DeliveryOrderLine>().HasIndex(l => new { l.OrderId, l.LineNo }).IsUnique().HasDatabaseName("delivery_order_lines_orderId_lineNo_key");
+            modelBuilder.Entity<DeliveryOrderLine>().HasIndex(l => l.OrderId).HasDatabaseName("delivery_order_lines_orderId_idx");
         }
     }
 }
