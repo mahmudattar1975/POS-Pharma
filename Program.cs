@@ -45,12 +45,15 @@ builder.Services.AddControllersWithViews()
     // from crashing the response with a circular-reference exception.
     .AddJsonOptions(options =>
         options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles);
-builder.Services.AddDbContext<AppDbContext>(options =>
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<AuditSaveChangesInterceptor>();
+builder.Services.AddDbContext<AppDbContext>((sp, options) =>
     options.UseSqlServer(connectionString)
         // dbo.items.id is DECIMAL(8,0) and Item.Id is configured as precision 8 scale 0, so no
         // value can truncate. EF still warns for EVERY decimal key (verified with a probe entity
         // that had HasPrecision(8,0) and warned too), so silence exactly that advisory event.
-        .ConfigureWarnings(w => w.Ignore(SqlServerEventId.DecimalTypeKeyWarning)));
+        .ConfigureWarnings(w => w.Ignore(SqlServerEventId.DecimalTypeKeyWarning))
+        .AddInterceptors(sp.GetRequiredService<AuditSaveChangesInterceptor>()));
 
 // Hardware at the till: one long-lived service owns the drawer/terminal drivers so two requests
 // cannot interleave bytes on the same port. Drivers are resolved per call from the settings file.

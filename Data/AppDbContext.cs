@@ -16,6 +16,10 @@ namespace PharmaApp.DataBase
         public DbSet<PosReturn> PosReturns { get; set; }
         public DbSet<PosReturnItem> PosReturnItems { get; set; }
         public DbSet<Shift> Shifts { get; set; }
+        public DbSet<ShiftCashMovement> ShiftCashMovements { get; set; }
+        public DbSet<CashSession> CashSessions { get; set; }
+        public DbSet<ShiftClosingPayment> ShiftClosingPayments { get; set; }
+        public DbSet<ShiftCashCountDetail> ShiftCashCountDetails { get; set; }
         public DbSet<PosPayment> PosPayments { get; set; }
         public DbSet<CustVendor> CustVendors { get; set; }
         public DbSet<Manufacturer> Manufacturers { get; set; }
@@ -57,6 +61,44 @@ namespace PharmaApp.DataBase
             {
                 relationship.DeleteBehavior = DeleteBehavior.Restrict;
             }
+
+            // Shift close/reconciliation reads: every shift lookup filters CashierId + Status
+            // (Current/Open/Close) or CashierId + OpenedAt (History); close sums filter
+            // Pos.ShiftId+Status, PosPayment legs by PosId+Method, returns by ShiftId.
+            // Legacy rows take the Model A defaults (enums start at 1; CLR default 0 is undefined).
+            modelBuilder.Entity<Shift>().Property(s => s.ShiftType).HasDefaultValue(ShiftType.Individual);
+            modelBuilder.Entity<Shift>().Property(s => s.CashOwnershipModel).HasDefaultValue(CashOwnershipModel.IndividualCashier);
+            modelBuilder.Entity<Shift>().HasIndex(s => new { s.CashierId, s.Status }).HasDatabaseName("IX_shift_cashier_status");
+            modelBuilder.Entity<Shift>().HasIndex(s => new { s.CashierId, s.OpenedAt }).HasDatabaseName("IX_shift_cashier_openedAt");
+            modelBuilder.Entity<Shift>()
+                .HasOne<Cashier>().WithMany()
+                .HasForeignKey(s => s.ClosedByCashierId)
+                .HasConstraintName("FK_shift_closedByCashier")
+                .OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<ShiftCashMovement>().HasIndex(m => new { m.ShiftId, m.CreatedAt }).HasDatabaseName("IX_shift_cash_movement_shift_created");
+            modelBuilder.Entity<ShiftCashMovement>().HasIndex(m => new { m.ShiftId, m.Kind }).HasDatabaseName("IX_shift_cash_movement_shift_kind");
+            // Shared-terminal sessions: at most one OPEN session per cashier (filtered unique),
+            // plus shift-scoped lookups for guards/summaries. Closing snapshots are keyed by shift.
+            modelBuilder.Entity<CashSession>()
+                .HasIndex(s => s.CashierId)
+                .IsUnique()
+                .HasFilter("[Status] = 1")
+                .HasDatabaseName("UX_cash_session_cashier_open");
+            modelBuilder.Entity<CashSession>().HasIndex(s => new { s.ShiftId, s.Status }).HasDatabaseName("IX_cash_session_shift_status");
+            modelBuilder.Entity<ShiftClosingPayment>().HasIndex(p => new { p.ShiftId, p.Method }).IsUnique().HasDatabaseName("UX_shift_closing_payment_shift_method");
+            modelBuilder.Entity<ShiftCashCountDetail>().HasIndex(d => d.ShiftId).HasDatabaseName("IX_shift_cash_count_detail_shift");
+            modelBuilder.Entity<ShiftCashCountDetail>().HasIndex(d => new { d.ShiftId, d.CountKind }).HasDatabaseName("IX_shift_cash_count_detail_shift_kind");
+            modelBuilder.Entity<ShiftCashCountDetail>().Property(d => d.CountKind).HasDefaultValue(ShiftCashCountKind.Close);
+            // At most one OPEN shared shift per terminal code - the DB-level backstop behind
+            // ShiftController.Open's check, closing the concurrent-open race. Individual rows
+            // have a null code and are excluded by the filter.
+            modelBuilder.Entity<Shift>()
+                .HasIndex(s => s.TerminalCode)
+                .IsUnique()
+                .HasFilter("[ShiftType] = 2 AND [Status] = 1 AND [TerminalCode] IS NOT NULL")
+                .HasDatabaseName("UX_shift_terminal_open");
+            modelBuilder.Entity<Pos>().HasIndex(p => new { p.ShiftId, p.Status }).HasDatabaseName("IX_pos_shift_status");
+            modelBuilder.Entity<PosPayment>().HasIndex(p => new { p.PosId, p.Method }).HasDatabaseName("IX_pos_payment_pos_method");
 
             // Barcode is the only item key now that dbo.item is gone; index it for the
             // commission lookup and per-item reporting queries.
@@ -222,6 +264,15 @@ namespace PharmaApp.DataBase
             modelBuilder.Entity<DeliveryOrderLine>().Property(l => l.Id).HasDefaultValueSql("NEWID()");
             modelBuilder.Entity<DeliveryOrderLine>().HasIndex(l => new { l.OrderId, l.LineNo }).IsUnique().HasDatabaseName("delivery_order_lines_orderId_lineNo_key");
             modelBuilder.Entity<DeliveryOrderLine>().HasIndex(l => l.OrderId).HasDatabaseName("delivery_order_lines_orderId_idx");
+
+            // Audit columns on every table (shadow properties, so no entity file owns them):
+            // CreatedBy/UpdatedBy NVARCHAR(100), stamped by AuditSaveChangesInterceptor.
+            foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+            {
+                var builder = modelBuilder.Entity(entityType.ClrType);
+                builder.Property<string>("CreatedBy").HasMaxLength(100);
+                builder.Property<string>("UpdatedBy").HasMaxLength(100);
+            }
         }
     }
 }

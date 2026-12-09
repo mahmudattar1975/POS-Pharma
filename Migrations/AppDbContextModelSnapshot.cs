@@ -46,6 +46,10 @@ namespace dotnetpos.Migrations
                     b.Property<decimal>("CostPrice")
                         .HasColumnType("decimal(12,3)");
 
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<DateTime>("ExpiryDate")
                         .HasColumnType("datetime2");
 
@@ -70,6 +74,10 @@ namespace dotnetpos.Migrations
 
                     b.Property<decimal?>("SalePriceOverride")
                         .HasColumnType("decimal(12,3)");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.HasKey("Id");
 
@@ -113,6 +121,10 @@ namespace dotnetpos.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("GlnNo")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
@@ -131,6 +143,10 @@ namespace dotnetpos.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("Phone")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("UpdatedBy")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
@@ -184,11 +200,19 @@ namespace dotnetpos.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
                     b.Property<int?>("ManufacturerID")
                         .HasColumnType("int");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.HasKey("BrandID");
 
@@ -202,6 +226,51 @@ namespace dotnetpos.Migrations
                     b.ToTable("BrandMaster");
                 });
 
+            modelBuilder.Entity("PharmaApp.Entity.Models.CashSession", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CashierId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ClosedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("OpenedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ShiftId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CashierId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_cash_session_cashier_open")
+                        .HasFilter("[Status] = 1");
+
+                    b.HasIndex("ShiftId", "Status")
+                        .HasDatabaseName("IX_cash_session_shift_status");
+
+                    b.ToTable("cash_session");
+                });
+
             modelBuilder.Entity("PharmaApp.Entity.Models.Cashier", b =>
                 {
                     b.Property<int>("Id")
@@ -209,6 +278,10 @@ namespace dotnetpos.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<DateTime>("CreatedOn")
                         .HasColumnType("datetime2");
@@ -228,6 +301,10 @@ namespace dotnetpos.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("Username")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -246,11 +323,19 @@ namespace dotnetpos.Migrations
                     b.Property<long>("AliasesCount")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<long>("ItemsCount")
                         .HasColumnType("bigint");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<long>("Version")
                         .HasColumnType("bigint");
@@ -285,12 +370,20 @@ namespace dotnetpos.Migrations
                     b.Property<decimal>("CommissionValue")
                         .HasColumnType("decimal(10,4)");
 
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
                     b.Property<string>("ItemName")
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.HasKey("Id");
 
@@ -318,6 +411,10 @@ namespace dotnetpos.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
@@ -338,6 +435,10 @@ namespace dotnetpos.Migrations
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("Vehicle")
                         .HasMaxLength(100)
@@ -367,6 +468,10 @@ namespace dotnetpos.Migrations
                         .HasColumnType("int");
 
                     b.Property<string>("Category")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("CreatedBy")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
@@ -400,6 +505,10 @@ namespace dotnetpos.Migrations
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("VatNumber")
                         .HasMaxLength(50)
@@ -453,6 +562,10 @@ namespace dotnetpos.Migrations
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("CustomerAddress")
                         .HasMaxLength(500)
@@ -534,6 +647,10 @@ namespace dotnetpos.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<decimal>("VatAmount")
                         .HasColumnType("decimal(12,3)");
 
@@ -573,6 +690,10 @@ namespace dotnetpos.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("ItemId")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -605,6 +726,10 @@ namespace dotnetpos.Migrations
                     b.Property<decimal>("UnitPrice")
                         .HasColumnType("decimal(12,3)");
 
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<decimal>("VatRate")
                         .HasColumnType("decimal(6,4)");
 
@@ -636,6 +761,10 @@ namespace dotnetpos.Migrations
                     b.Property<bool>("CodEnabled")
                         .HasColumnType("bit");
 
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("DefaultCourierKind")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -664,6 +793,10 @@ namespace dotnetpos.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.HasKey("CompanyId", "BranchId");
 
                     b.ToTable("delivery_settings");
@@ -683,11 +816,19 @@ namespace dotnetpos.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<int>("NextValue")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.HasKey("CompanyId", "BranchId", "DocKind");
 
@@ -734,6 +875,10 @@ namespace dotnetpos.Migrations
                         .HasColumnType("decimal(12,3)");
 
                     b.Property<string>("CountryOfOrigin")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("CreatedBy")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
@@ -864,6 +1009,10 @@ namespace dotnetpos.Migrations
                     b.Property<int?>("UnitId")
                         .HasColumnType("int");
 
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<decimal>("VatRate")
                         .HasColumnType("decimal(6,4)");
 
@@ -948,8 +1097,16 @@ namespace dotnetpos.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<decimal>("ItemId")
                         .HasColumnType("decimal(8,0)");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.HasKey("Id");
 
@@ -986,11 +1143,19 @@ namespace dotnetpos.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
                     b.Property<int?>("ParentCategoryID")
                         .HasColumnType("int");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.HasKey("CategoryID");
 
@@ -1011,6 +1176,10 @@ namespace dotnetpos.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("LocationID"));
 
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
@@ -1028,6 +1197,10 @@ namespace dotnetpos.Migrations
                         .IsRequired()
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.HasKey("LocationID");
 
@@ -1054,6 +1227,10 @@ namespace dotnetpos.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("Details")
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
@@ -1074,6 +1251,10 @@ namespace dotnetpos.Migrations
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.HasKey("ManufacturerID");
 
                     b.HasIndex("CompanyNo")
@@ -1090,6 +1271,10 @@ namespace dotnetpos.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ManufacturerLegacyCodeID"));
 
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("LegacyCode")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -1097,6 +1282,10 @@ namespace dotnetpos.Migrations
 
                     b.Property<int>("ManufacturerID")
                         .HasColumnType("int");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.HasKey("ManufacturerLegacyCodeID");
 
@@ -1123,6 +1312,10 @@ namespace dotnetpos.Migrations
                     b.Property<int?>("BuyQty")
                         .HasColumnType("int");
 
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<int?>("FreeQty")
                         .HasColumnType("int");
 
@@ -1139,6 +1332,10 @@ namespace dotnetpos.Migrations
 
                     b.Property<string>("Type")
                         .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("UpdatedBy")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
@@ -1163,6 +1360,10 @@ namespace dotnetpos.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("InsuranceApprovalCode")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
@@ -1178,6 +1379,10 @@ namespace dotnetpos.Migrations
 
                     b.Property<string>("SaleId")
                         .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("UpdatedBy")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
@@ -1200,6 +1405,10 @@ namespace dotnetpos.Migrations
                         .HasColumnType("int");
 
                     b.Property<string>("CashierName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("CreatedBy")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
@@ -1245,6 +1454,10 @@ namespace dotnetpos.Migrations
                     b.Property<decimal>("TotalAmount")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<decimal>("VatAmount")
                         .HasColumnType("decimal(18,2)");
 
@@ -1257,7 +1470,8 @@ namespace dotnetpos.Migrations
                         .HasDatabaseName("IX_pos_IdempotencyKey")
                         .HasFilter("[IdempotencyKey] IS NOT NULL");
 
-                    b.HasIndex("ShiftId");
+                    b.HasIndex("ShiftId", "Status")
+                        .HasDatabaseName("IX_pos_shift_status");
 
                     b.ToTable("pos");
                 });
@@ -1277,6 +1491,10 @@ namespace dotnetpos.Migrations
 
                     b.Property<decimal>("CommissionAmount")
                         .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("ItemName")
                         .IsRequired()
@@ -1298,6 +1516,10 @@ namespace dotnetpos.Migrations
 
                     b.Property<decimal>("UnitPrice")
                         .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<decimal>("VatRate")
                         .HasColumnType("decimal(5,2)");
@@ -1322,15 +1544,24 @@ namespace dotnetpos.Migrations
                     b.Property<decimal>("Amount")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<int>("Method")
                         .HasColumnType("int");
 
                     b.Property<int>("PosId")
                         .HasColumnType("int");
 
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("PosId");
+                    b.HasIndex("PosId", "Method")
+                        .HasDatabaseName("IX_pos_payment_pos_method");
 
                     b.ToTable("pos_payment");
                 });
@@ -1345,6 +1576,10 @@ namespace dotnetpos.Migrations
 
                     b.Property<int>("CashierId")
                         .HasColumnType("int");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<int>("OriginalPosId")
                         .HasColumnType("int");
@@ -1368,6 +1603,10 @@ namespace dotnetpos.Migrations
                     b.Property<decimal>("TotalRefund")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CashierId");
@@ -1390,6 +1629,10 @@ namespace dotnetpos.Migrations
                     b.Property<decimal>("CommissionClawback")
                         .HasColumnType("decimal(18,4)");
 
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<int>("PosItemId")
                         .HasColumnType("int");
 
@@ -1401,6 +1644,10 @@ namespace dotnetpos.Migrations
 
                     b.Property<decimal>("RefundAmount")
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.HasKey("Id");
 
@@ -1433,6 +1680,10 @@ namespace dotnetpos.Migrations
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<DateTime>("Date")
                         .HasColumnType("datetime2");
@@ -1483,6 +1734,10 @@ namespace dotnetpos.Migrations
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("VendorId")
                         .HasMaxLength(100)
@@ -1540,6 +1795,10 @@ namespace dotnetpos.Migrations
                     b.Property<int>("BonusQty")
                         .HasColumnType("int");
 
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<DateTime?>("ExpiryDate")
                         .HasColumnType("datetime2");
 
@@ -1592,6 +1851,10 @@ namespace dotnetpos.Migrations
                     b.Property<decimal>("UnitPurchasePrice")
                         .HasColumnType("decimal(12,3)");
 
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<decimal>("VatAmount")
                         .HasColumnType("decimal(12,3)");
 
@@ -1633,6 +1896,10 @@ namespace dotnetpos.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<decimal>("ItemId")
                         .HasColumnType("decimal(8,0)");
 
@@ -1643,6 +1910,10 @@ namespace dotnetpos.Migrations
 
                     b.Property<int>("Qty")
                         .HasColumnType("int");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.HasKey("Id");
 
@@ -1658,6 +1929,10 @@ namespace dotnetpos.Migrations
             modelBuilder.Entity("PharmaApp.Entity.Models.ReturnLine", b =>
                 {
                     b.Property<string>("Id")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("CreatedBy")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
@@ -1682,6 +1957,10 @@ namespace dotnetpos.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ReturnRecordId");
@@ -1702,6 +1981,10 @@ namespace dotnetpos.Migrations
 
                     b.Property<string>("CompanyId")
                         .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("CreatedBy")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
@@ -1730,6 +2013,10 @@ namespace dotnetpos.Migrations
 
                     b.Property<decimal>("TotalRefund")
                         .HasColumnType("decimal(12,3)");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.HasKey("Id");
 
@@ -1771,6 +2058,10 @@ namespace dotnetpos.Migrations
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("CustomerId")
                         .HasMaxLength(100)
@@ -1853,6 +2144,10 @@ namespace dotnetpos.Migrations
                     b.Property<decimal>("TotalVatAmount")
                         .HasColumnType("decimal(12,3)");
 
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("ZatcaQrBase64")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -1894,6 +2189,10 @@ namespace dotnetpos.Migrations
                         .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("ControlledStatus")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("CreatedBy")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
@@ -1951,6 +2250,10 @@ namespace dotnetpos.Migrations
                     b.Property<decimal>("UnitPrice")
                         .HasColumnType("decimal(12,3)");
 
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<decimal>("VatAmount")
                         .HasColumnType("decimal(12,3)");
 
@@ -1972,11 +2275,29 @@ namespace dotnetpos.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("BranchId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("CashOwnershipModel")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
+                    b.Property<decimal?>("CashSales")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("CashVariance")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<int>("CashierId")
                         .HasColumnType("int");
 
                     b.Property<DateTime?>("ClosedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<int?>("ClosedByCashierId")
+                        .HasColumnType("int");
 
                     b.Property<decimal?>("ClosingAmount")
                         .HasColumnType("decimal(18,2)");
@@ -1984,6 +2305,17 @@ namespace dotnetpos.Migrations
                     b.Property<decimal?>("CommissionEarned")
                         .IsConcurrencyToken()
                         .HasColumnType("decimal(18,4)");
+
+                    b.Property<string>("CompanyId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal?>("ExpectedCash")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<DateTime>("OpenedAt")
                         .HasColumnType("datetime2");
@@ -1999,9 +2331,18 @@ namespace dotnetpos.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<int>("ShiftType")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
                     b.Property<int>("Status")
                         .IsConcurrencyToken()
                         .HasColumnType("int");
+
+                    b.Property<string>("TerminalCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<decimal?>("TotalReturns")
                         .HasColumnType("decimal(18,2)");
@@ -2009,11 +2350,159 @@ namespace dotnetpos.Migrations
                     b.Property<decimal?>("TotalSales")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("VarianceReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClosedByCashierId");
+
+                    b.HasIndex("TerminalCode")
+                        .IsUnique()
+                        .HasDatabaseName("UX_shift_terminal_open")
+                        .HasFilter("[ShiftType] = 2 AND [Status] = 1 AND [TerminalCode] IS NOT NULL");
+
+                    b.HasIndex("CashierId", "OpenedAt")
+                        .HasDatabaseName("IX_shift_cashier_openedAt");
+
+                    b.HasIndex("CashierId", "Status")
+                        .HasDatabaseName("IX_shift_cashier_status");
+
+                    b.ToTable("shift");
+                });
+
+            modelBuilder.Entity("PharmaApp.Entity.Models.ShiftCashCountDetail", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CountKind")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(2);
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal>("Denomination")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ShiftId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Total")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ShiftId")
+                        .HasDatabaseName("IX_shift_cash_count_detail_shift");
+
+                    b.HasIndex("ShiftId", "CountKind")
+                        .HasDatabaseName("IX_shift_cash_count_detail_shift_kind");
+
+                    b.ToTable("shift_cash_count_detail");
+                });
+
+            modelBuilder.Entity("PharmaApp.Entity.Models.ShiftCashMovement", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("CashierId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("ShiftId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CashierId");
 
-                    b.ToTable("shift");
+                    b.HasIndex("ShiftId", "CreatedAt")
+                        .HasDatabaseName("IX_shift_cash_movement_shift_created");
+
+                    b.HasIndex("ShiftId", "Kind")
+                        .HasDatabaseName("IX_shift_cash_movement_shift_kind");
+
+                    b.ToTable("shift_cash_movement");
+                });
+
+            modelBuilder.Entity("PharmaApp.Entity.Models.ShiftClosingPayment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("Method")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ShiftId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TxnCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ShiftId", "Method")
+                        .IsUnique()
+                        .HasDatabaseName("UX_shift_closing_payment_shift_method");
+
+                    b.ToTable("shift_closing_payment");
                 });
 
             modelBuilder.Entity("PharmaApp.Entity.Models.StockTransfer", b =>
@@ -2029,6 +2518,10 @@ namespace dotnetpos.Migrations
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<DateTime?>("DecidedAt")
                         .HasColumnType("datetime2");
@@ -2075,6 +2568,10 @@ namespace dotnetpos.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("TransferNo")
@@ -2103,6 +2600,10 @@ namespace dotnetpos.Migrations
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("ItemId")
                         .IsRequired()
@@ -2136,6 +2637,10 @@ namespace dotnetpos.Migrations
                     b.Property<decimal?>("UnitCost")
                         .HasColumnType("decimal(12,3)");
 
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("TransferId")
@@ -2156,6 +2661,10 @@ namespace dotnetpos.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("UnitID"));
 
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
@@ -2174,6 +2683,10 @@ namespace dotnetpos.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.HasKey("UnitID");
 
                     b.HasIndex("UnitCode")
@@ -2191,6 +2704,10 @@ namespace dotnetpos.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("UnitLegacyCodeID"));
 
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("LegacyCode")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -2198,6 +2715,10 @@ namespace dotnetpos.Migrations
 
                     b.Property<int>("UnitID")
                         .HasColumnType("int");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.HasKey("UnitLegacyCodeID");
 
@@ -2219,6 +2740,25 @@ namespace dotnetpos.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Manufacturer");
+                });
+
+            modelBuilder.Entity("PharmaApp.Entity.Models.CashSession", b =>
+                {
+                    b.HasOne("PharmaApp.Entity.Models.Cashier", "Cashier")
+                        .WithMany()
+                        .HasForeignKey("CashierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PharmaApp.Entity.Models.Shift", "Shift")
+                        .WithMany()
+                        .HasForeignKey("ShiftId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Cashier");
+
+                    b.Navigation("Shift");
                 });
 
             modelBuilder.Entity("PharmaApp.Entity.Models.Courier", b =>
@@ -2509,7 +3049,54 @@ namespace dotnetpos.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("PharmaApp.Entity.Models.Cashier", null)
+                        .WithMany()
+                        .HasForeignKey("ClosedByCashierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_shift_closedByCashier");
+
                     b.Navigation("Cashier");
+                });
+
+            modelBuilder.Entity("PharmaApp.Entity.Models.ShiftCashCountDetail", b =>
+                {
+                    b.HasOne("PharmaApp.Entity.Models.Shift", "Shift")
+                        .WithMany()
+                        .HasForeignKey("ShiftId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Shift");
+                });
+
+            modelBuilder.Entity("PharmaApp.Entity.Models.ShiftCashMovement", b =>
+                {
+                    b.HasOne("PharmaApp.Entity.Models.Cashier", "Cashier")
+                        .WithMany()
+                        .HasForeignKey("CashierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PharmaApp.Entity.Models.Shift", "Shift")
+                        .WithMany()
+                        .HasForeignKey("ShiftId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Cashier");
+
+                    b.Navigation("Shift");
+                });
+
+            modelBuilder.Entity("PharmaApp.Entity.Models.ShiftClosingPayment", b =>
+                {
+                    b.HasOne("PharmaApp.Entity.Models.Shift", "Shift")
+                        .WithMany()
+                        .HasForeignKey("ShiftId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Shift");
                 });
 
             modelBuilder.Entity("PharmaApp.Entity.Models.StockTransfer", b =>
