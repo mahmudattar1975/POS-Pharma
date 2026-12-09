@@ -9,3 +9,6 @@ obj/
 
 # Local configuration (dev connection string / JWT key live here).
 appsettings.json
+
+# Visual Studio per-user cache (recreated locally).
+.vs/
