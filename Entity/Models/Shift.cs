@@ -31,17 +31,29 @@ namespace PharmaApp.Entity.Models
         [Column(TypeName = "decimal(18,2)")]
         public decimal OpeningFloat { get; set; }
 
+        // Cash placed into / removed from the drawer during the shift, separate from sales and
+        // returns. Both are included in shift-close expected-cash reconciliation.
+        [Column(TypeName = "decimal(18,2)")]
+        [ConcurrencyCheck]
+        public decimal PaidIn { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        [ConcurrencyCheck]
+        public decimal PaidOut { get; set; }
+
         // Cash actually counted at close time, entered by the cashier/supervisor - not computed,
         // so it can be compared against what the system expects (OpeningFloat + cash sales).
         [Column(TypeName = "decimal(18,2)")]
         public decimal? ClosingAmount { get; set; }
 
+        [System.ComponentModel.DataAnnotations.ConcurrencyCheck]
         public ShiftStatus Status { get; set; } = ShiftStatus.Open;
 
         // Computed once at close time from this shift's Pos/PosReturn rows and stored as a
         // snapshot - a later change to a CommissionItem rate must never retroactively change a
         // past shift's payout, same reasoning as PosItem.CommissionAmount.
         [Column(TypeName = "decimal(18,4)")]
+        [System.ComponentModel.DataAnnotations.ConcurrencyCheck]
         public decimal? CommissionEarned { get; set; }
 
         [Column(TypeName = "decimal(18,2)")]

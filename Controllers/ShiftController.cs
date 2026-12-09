@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using PharmaApp.DataBase;
 using PharmaApp.Entity.Models;
 
@@ -30,6 +31,8 @@ public class ShiftController : Controller
         public DateTime OpenedAt { get; set; }
         public DateTime? ClosedAt { get; set; }
         public decimal OpeningFloat { get; set; }
+        public decimal PaidIn { get; set; }
+        public decimal PaidOut { get; set; }
         public decimal? ClosingAmount { get; set; }
         public ShiftStatus Status { get; set; }
         public decimal? CommissionEarned { get; set; }
@@ -44,6 +47,8 @@ public class ShiftController : Controller
         OpenedAt = s.OpenedAt,
         ClosedAt = s.ClosedAt,
         OpeningFloat = s.OpeningFloat,
+        PaidIn = s.PaidIn,
+        PaidOut = s.PaidOut,
         ClosingAmount = s.ClosingAmount,
         Status = s.Status,
         CommissionEarned = s.CommissionEarned,
@@ -59,6 +64,63 @@ public class ShiftController : Controller
         var shift = await _db.Shifts
             .FirstOrDefaultAsync(s => s.CashierId == CurrentCashierId && s.Status == ShiftStatus.Open);
         return Ok(shift == null ? null : ToResponse(shift));
+    }
+
+    public class ShiftCashMovementRequest
+    {
+        public decimal Amount { get; set; }
+    }
+
+    // POST /Shift/PaidIn - add cash to the currently open drawer (float top-up, paid-in, etc.).
+    [HttpPost]
+    public async Task<IActionResult> PaidIn([FromBody] ShiftCashMovementRequest request)
+    {
+        return await AdjustPaidCash(request, paidIn: true);
+    }
+
+    // POST /Shift/PaidOut - remove cash from the currently open drawer (drop, pay-out, petty cash, etc.).
+    [HttpPost]
+    public async Task<IActionResult> PaidOut([FromBody] ShiftCashMovementRequest request)
+    {
+        return await AdjustPaidCash(request, paidIn: false);
+    }
+
+    private async Task<IActionResult> AdjustPaidCash(ShiftCashMovementRequest request, bool paidIn)
+    {
+        if (request == null || request.Amount <= 0m)
+            return BadRequest("Cash movement amount must be greater than zero.");
+
+        IDbContextTransaction? transaction = _db.Database.IsRelational()
+            ? await _db.Database.BeginTransactionAsync()
+            : null;
+        await using (transaction)
+        {
+            try
+            {
+                var shift = await _db.Shifts
+                    .FirstOrDefaultAsync(s => s.CashierId == CurrentCashierId && s.Status == ShiftStatus.Open);
+                if (shift == null)
+                    return BadRequest("No open shift to record a cash movement on.");
+
+                if (paidIn)
+                    shift.PaidIn += request.Amount;
+                else
+                    shift.PaidOut += request.Amount;
+
+                await _db.SaveChangesAsync();
+                if (transaction != null)
+                    await transaction.CommitAsync();
+
+                return Ok(ToResponse(shift));
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                if (transaction != null)
+                    await transaction.RollbackAsync();
+                _db.ChangeTracker.Clear();
+                return Conflict("This shift changed concurrently. Reload it and retry the cash movement.");
+            }
+        }
     }
 
     public class OpenShiftRequest
@@ -99,60 +161,108 @@ public class ShiftController : Controller
     [HttpPost]
     public async Task<IActionResult> Close([FromBody] CloseShiftRequest request)
     {
-        var shift = await _db.Shifts
-            .Include(s => s.Sales).ThenInclude(p => p.Items)
-            .Include(s => s.Sales).ThenInclude(p => p.Payments)
-            .Include(s => s.Returns).ThenInclude(r => r.Items)
-            .FirstOrDefaultAsync(s => s.CashierId == CurrentCashierId && s.Status == ShiftStatus.Open);
-
-        if (shift == null) return BadRequest("No open shift to close.");
-
-        var activeSales = shift.Sales.Where(p => p.Status != PosStatus.Voided).ToList();
-
-        var totalSales = activeSales.Sum(p => p.TotalAmount);
-        // Cash impact of returns belongs to whichever drawer actually paid the refund out, so this
-        // stays keyed off shift.Returns (PosReturn.ShiftId = the processing cashier's shift).
-        var totalReturns = shift.Returns.Sum(r => r.TotalRefund);
-        var commissionFromSales = activeSales.SelectMany(p => p.Items).Sum(i => i.CommissionAmount);
-        // Commission clawback belongs to whoever originally earned it - the cashier who made the
-        // sale - not whoever happens to process the return. So this is keyed off the ORIGINAL
-        // sale's ShiftId, not shift.Returns (which is the processing cashier's shift and may be a
-        // different person/shift entirely). See PosReturnController.Create for the other half: if
-        // this shift is already closed by the time the return comes in, the clawback is applied
-        // immediately there instead, since this query won't run again for a closed shift.
-        var commissionClawback = await _db.PosReturns
-            .Where(r => r.OriginalPos!.ShiftId == shift.Id)
-            .SelectMany(r => r.Items)
-            .SumAsync(i => i.CommissionClawback); // already negative
-
-        // Summed from each sale's actual Payments breakdown, not Pos.PaymentMethod/TotalAmount -
-        // a split sale (part cash, part card) must only count its cash leg toward the drawer, not
-        // the whole invoice total just because cash happened to be the "representative" method.
-        var expectedCash = shift.OpeningFloat +
-            activeSales.SelectMany(p => p.Payments).Where(pay => pay.Method == PosPaymentMethod.Cash).Sum(pay => pay.Amount);
-
-        shift.TotalSales = totalSales;
-        shift.TotalReturns = totalReturns;
-        shift.CommissionEarned = commissionFromSales + commissionClawback;
-        shift.ClosingAmount = request.ClosingAmount;
-        shift.ClosedAt = DateTime.Now;
-        shift.Status = ShiftStatus.Closed;
-
-        await _db.SaveChangesAsync();
-
-        return Ok(new
+        IDbContextTransaction? transaction = _db.Database.IsRelational()
+            ? await _db.Database.BeginTransactionAsync()
+            : null;
+        await using (transaction)
         {
-            shift.Id,
-            shift.OpenedAt,
-            shift.ClosedAt,
-            shift.OpeningFloat,
-            shift.ClosingAmount,
-            shift.TotalSales,
-            shift.TotalReturns,
-            shift.CommissionEarned,
-            ExpectedCash = expectedCash,
-            CashVariance = shift.ClosingAmount.HasValue ? shift.ClosingAmount.Value - expectedCash : (decimal?)null,
-        });
+            try
+            {
+                var shift = await _db.Shifts
+                    .Include(s => s.Sales).ThenInclude(p => p.Items)
+                    .Include(s => s.Sales).ThenInclude(p => p.Payments)
+                    .Include(s => s.Returns).ThenInclude(r => r.Items)
+                    .FirstOrDefaultAsync(s => s.CashierId == CurrentCashierId && s.Status == ShiftStatus.Open);
+
+                if (shift == null) return BadRequest("No open shift to close.");
+
+                var activeSales = shift.Sales.Where(p => p.Status != PosStatus.Voided).ToList();
+
+                var totalSales = activeSales.Sum(p => p.TotalAmount);
+                // Cash impact of returns belongs to whichever drawer actually paid the refund out, so this
+                // stays keyed off shift.Returns (PosReturn.ShiftId = the processing cashier's shift).
+                var totalReturns = shift.Returns.Sum(r => r.TotalRefund);
+                // Only returns actually paid from the drawer remove money. Per-method returns are
+                // reported separately; only DrawerReturned reduces ExpectedCash in this scope.
+                decimal ReturnedFor(PosReturnRefundMethod method) =>
+                    shift.Returns.Where(r => r.RefundMethod == method).Sum(r => r.TotalRefund);
+
+                var cashReturned = ReturnedFor(PosReturnRefundMethod.Cash);
+                var drawerReturned = shift.Returns
+                    .Where(r => r.PaidFromDrawer)
+                    .Sum(r => r.TotalRefund);
+                var cardReturned = ReturnedFor(PosReturnRefundMethod.Card);
+                var insuranceReturned = ReturnedFor(PosReturnRefundMethod.Insurance);
+                var pointsReturned = ReturnedFor(PosReturnRefundMethod.Points);
+                var wasfatyReturned = ReturnedFor(PosReturnRefundMethod.Wasfaty);
+                var storeCreditReturned = ReturnedFor(PosReturnRefundMethod.StoreCredit);
+                var originalTenderReturned = ReturnedFor(PosReturnRefundMethod.OriginalTender);
+                var otherReturned = ReturnedFor(PosReturnRefundMethod.Other);
+                var commissionFromSales = activeSales.SelectMany(p => p.Items).Sum(i => i.CommissionAmount);
+                // Commission clawback belongs to whoever originally earned it - the cashier who made the
+                // sale - not whoever happens to process the return. So this is keyed off the ORIGINAL
+                // sale's ShiftId, not shift.Returns (which is the processing cashier's shift and may be a
+                // different person/shift entirely). See PosReturnController.Create for the other half: if
+                // this shift is already closed by the time the return comes in, the clawback is applied
+                // immediately there instead, since this query won't run again for a closed shift.
+                var commissionClawback = await _db.PosReturns
+                    .Where(r => r.OriginalPos!.ShiftId == shift.Id)
+                    .SelectMany(r => r.Items)
+                    .SumAsync(i => i.CommissionClawback); // already negative
+
+                // Summed from each sale's actual Payments breakdown, not Pos.PaymentMethod/TotalAmount -
+                // a split sale (part cash, part card) must only count its cash leg toward the drawer, not
+                // the whole invoice total just because cash happened to be the "representative" method.
+                var expectedCash = shift.OpeningFloat +
+                    shift.PaidIn +
+                    activeSales.SelectMany(p => p.Payments).Where(pay => pay.Method == PosPaymentMethod.Cash).Sum(pay => pay.Amount) -
+                    drawerReturned -
+                    shift.PaidOut;
+
+                shift.TotalSales = totalSales;
+                shift.TotalReturns = totalReturns;
+                shift.CommissionEarned = commissionFromSales + commissionClawback;
+                shift.ClosingAmount = request.ClosingAmount;
+                shift.ClosedAt = DateTime.Now;
+                shift.Status = ShiftStatus.Closed;
+
+                await _db.SaveChangesAsync();
+                if (transaction != null)
+                    await transaction.CommitAsync();
+
+                return Ok(new
+                {
+                    shift.Id,
+                    shift.OpenedAt,
+                    shift.ClosedAt,
+                    shift.OpeningFloat,
+                    PaidIn = shift.PaidIn,
+                    PaidOut = shift.PaidOut,
+                    shift.ClosingAmount,
+                    shift.TotalSales,
+                    shift.TotalReturns,
+                    CashReturned = cashReturned,
+                    DrawerReturned = drawerReturned,
+                    CardReturned = cardReturned,
+                    InsuranceReturned = insuranceReturned,
+                    PointsReturned = pointsReturned,
+                    WasfatyReturned = wasfatyReturned,
+                    StoreCreditReturned = storeCreditReturned,
+                    OriginalTenderReturned = originalTenderReturned,
+                    OtherReturned = otherReturned,
+                    shift.CommissionEarned,
+                    ExpectedCash = expectedCash,
+                    CashVariance = shift.ClosingAmount.HasValue ? shift.ClosingAmount.Value - expectedCash : (decimal?)null,
+                });
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                if (transaction != null)
+                    await transaction.RollbackAsync();
+                _db.ChangeTracker.Clear();
+                return Conflict("This shift was changed concurrently. Reload the current shift and retry close.");
+            }
+        }
     }
 
     // GET /Shift/History?from=...&to=... - closed shifts for the logged-in cashier, for their own

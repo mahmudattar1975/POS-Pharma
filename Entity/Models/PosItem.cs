@@ -40,6 +40,7 @@ namespace PharmaApp.Entity.Models
         // caps future returns at (Qty - ReturnedQty), same running-total pattern used for the
         // commission clawback.
         [Column(TypeName = "decimal(18,3)")]
+        [System.ComponentModel.DataAnnotations.ConcurrencyCheck]
         public decimal ReturnedQty { get; set; } = 0;
 
         // Commission earned on this line at time of sale, computed from whatever CommissionItem

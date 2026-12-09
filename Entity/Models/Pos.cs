@@ -35,6 +35,16 @@ namespace PharmaApp.Entity.Models
         [Required, MaxLength(30)]
         public string InvoiceNo { get; set; } = default!;
 
+        // Optional caller-provided retry key for POST /Pos/Create. Null keeps legacy callers;
+        // non-null values are unique at the database level. RequestHash detects same-key reuse
+        // with a different payload. InvoiceNo itself is intentionally not unique - real shared
+        // databases contain legitimate historical duplicates.
+        [MaxLength(200)]
+        public string? IdempotencyKey { get; set; }
+
+        [MaxLength(64)]
+        public string? RequestHash { get; set; }
+
         public DateTime SaleDate { get; set; } = DateTime.Now;
 
         [ForeignKey(nameof(Cashier))]
@@ -67,6 +77,7 @@ namespace PharmaApp.Entity.Models
 
         public PosPaymentMethod PaymentMethod { get; set; } = PosPaymentMethod.Cash;
 
+        [System.ComponentModel.DataAnnotations.ConcurrencyCheck]
         public PosStatus Status { get; set; } = PosStatus.Completed;
 
         public DateTime CreatedOn { get; set; } = DateTime.Now;

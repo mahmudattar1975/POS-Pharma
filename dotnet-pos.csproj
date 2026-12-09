@@ -16,4 +16,12 @@
     </PackageReference>
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Nested unit-test project; it references this project rather than being compiled into it. -->
+    <Compile Remove="dotnet-pos.Tests\**\*.cs" />
+    <Content Remove="dotnet-pos.Tests\**\*" />
+    <None Remove="dotnet-pos.Tests\**\*" />
+    <EmbeddedResource Remove="dotnet-pos.Tests\**\*" />
+  </ItemGroup>
+
 </Project>
