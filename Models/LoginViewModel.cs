@@ -10,5 +10,9 @@ namespace PharmaApp.Models
         [Required]
         [DataType(DataType.Password)]
         public string Password { get; set; } = default!;
+
+        // Optional terminal branch (the till's branch.json value). When supplied or
+        // configured server-side (BranchId), the user must be assigned to that branch.
+        public string? BranchId { get; set; }
     }
 }

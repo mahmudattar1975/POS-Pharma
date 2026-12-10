@@ -8,7 +8,7 @@ public sealed class HardwareService
 {
     private static readonly string[] TerminalConnections = { "disabled", "mock", "tcp", "serial", "cloud" };
     private static readonly string[] DrawerConnections = { "disabled", "mock", "printer", "relay" };
-    private static readonly string[] CustomerDisplayConnections = { "disabled", "mock", "tcp" };
+    private static readonly string[] CustomerDisplayConnections = { "disabled", "mock", "tcp", "serial" };
 
     private readonly HardwareSettingsStore _settings;
     private readonly CashDrawer _drawer;
@@ -136,6 +136,16 @@ public sealed class HardwareService
     public Task<CustomerDisplayResult> ShowCustomerDisplayAsync(string? line1, string? line2, CancellationToken ct) =>
         _display.ShowAsync(Settings, line1, line2, ct);
 
+    // COM1..COM999, the only shape SerialPort accepts for a hardware port name.
+    private static bool IsComPortName(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return false;
+        var name = value.Trim();
+        if (!name.StartsWith("COM", StringComparison.OrdinalIgnoreCase)) return false;
+        var digits = name[3..];
+        return digits.Length is >= 1 and <= 3 && int.TryParse(digits, out var n) && n >= 1;
+    }
+
     // Same rules as the browser form (src/utils/hardware.ts): reject an impossible configuration
     // here too, because this endpoint can be called without the screen.
     private static void Validate(HardwareSettings s)
@@ -177,6 +187,8 @@ public sealed class HardwareService
                 if (s.CustomerDisplayPort is < 1 or > 65535)
                     throw new HardwareException(400, "The customer display port must be 1-65535.");
             }
+            if (s.CustomerDisplayConnection == "serial" && !IsComPortName(s.CustomerDisplayPortName))
+                throw new HardwareException(400, "The customer display serial port must look like COM4.");
         }
     }
 }

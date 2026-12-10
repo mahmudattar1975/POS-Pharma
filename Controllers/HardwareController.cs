@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PharmaApp.Hardware;
+using PharmaApp.Security;
 
 namespace PharmaApp.Controllers;
 
@@ -40,11 +41,11 @@ public class HardwareController : Controller
     [HttpGet]
     public IActionResult Settings() => Ok(_hardware.Settings);
 
-    // PUT /Hardware/Settings - admin only; the screen saves the same object the browser form holds.
+    // PUT /Hardware/Settings - permission-gated; the screen saves the same object the browser form holds.
     [HttpPut]
+    [RequirePermission("settings.hardware.edit")]
     public IActionResult Settings([FromBody] HardwareSettings settings)
     {
-        if (!IsAdmin) return Forbid();
         try
         {
             return Ok(_hardware.SaveSettings(settings, UserName));

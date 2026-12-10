@@ -30,6 +30,9 @@ public sealed class HardwareSettings
     public string CustomerDisplayConnection { get; set; } = "disabled";
     public string CustomerDisplayAddress { get; set; } = "127.0.0.1";
     public int CustomerDisplayPort { get; set; }
+    // USB-serial displays (e.g. BIXOLON BCD series on a virtual COM port) use this instead
+    // of the TCP address/port pair; baud/parity are the BCD factory defaults in the driver.
+    public string CustomerDisplayPortName { get; set; } = "";
     public int CustomerDisplayColumns { get; set; } = 20;
 }
 

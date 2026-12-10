@@ -50,6 +50,12 @@ namespace PharmaApp.DataBase
         public DbSet<Courier> Couriers { get; set; }
         public DbSet<DeliveryOrder> DeliveryOrders { get; set; }
         public DbSet<DeliveryOrderLine> DeliveryOrderLines { get; set; }
+        public DbSet<Role> Roles { get; set; }
+        public DbSet<Permission> Permissions { get; set; }
+        public DbSet<RolePermission> RolePermissions { get; set; }
+        public DbSet<CashierRole> CashierRoles { get; set; }
+        public DbSet<CashierBranch> CashierBranches { get; set; }
+        public DbSet<CashierPermissionOverride> CashierPermissionOverrides { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -265,13 +271,36 @@ namespace PharmaApp.DataBase
             modelBuilder.Entity<DeliveryOrderLine>().HasIndex(l => new { l.OrderId, l.LineNo }).IsUnique().HasDatabaseName("delivery_order_lines_orderId_lineNo_key");
             modelBuilder.Entity<DeliveryOrderLine>().HasIndex(l => l.OrderId).HasDatabaseName("delivery_order_lines_orderId_idx");
 
+            // RBAC (Phase 1): roles/permissions and the assignment joins. Constraint names
+            // match the shared Prisma migration so guarded-baseline scaffolds stay no-ops.
+            modelBuilder.Entity<Role>().HasIndex(r => new { r.CompanyId, r.Code }).IsUnique().HasDatabaseName("UX_roles_company_code");
+            modelBuilder.Entity<RolePermission>().HasKey(p => new { p.RoleId, p.PermissionCode });
+            modelBuilder.Entity<RolePermission>().HasOne(p => p.Role).WithMany(r => r.Permissions).HasForeignKey(p => p.RoleId).HasConstraintName("FK_role_permissions_role").OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<RolePermission>().HasOne(p => p.Permission).WithMany(p => p.Roles).HasForeignKey(p => p.PermissionCode).HasConstraintName("FK_role_permissions_permission").OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<CashierRole>().HasKey(c => new { c.CashierId, c.RoleId });
+            modelBuilder.Entity<CashierRole>().HasOne(c => c.Cashier).WithMany(u => u.Roles).HasForeignKey(c => c.CashierId).HasConstraintName("FK_cashier_roles_cashier").OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<CashierRole>().HasOne(c => c.Role).WithMany(r => r.Users).HasForeignKey(c => c.RoleId).HasConstraintName("FK_cashier_roles_role").OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<CashierBranch>().HasKey(c => new { c.CashierId, c.BranchId });
+            modelBuilder.Entity<CashierBranch>().HasOne(c => c.Cashier).WithMany(u => u.Branches).HasForeignKey(c => c.CashierId).HasConstraintName("FK_cashier_branches_cashier").OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<CashierBranch>()
+                .HasOne(c => c.Branch).WithMany()
+                .HasForeignKey(c => new { c.CompanyId, c.BranchId })
+                .HasPrincipalKey(b => new { b.CompanyId, b.Id })
+                .HasConstraintName("FK_cashier_branches_branch_company")
+                .OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<CashierPermissionOverride>().HasKey(c => new { c.CashierId, c.PermissionCode });
+            modelBuilder.Entity<CashierPermissionOverride>().HasOne(c => c.Cashier).WithMany(u => u.PermissionOverrides).HasForeignKey(c => c.CashierId).HasConstraintName("FK_cashier_permission_overrides_cashier").OnDelete(DeleteBehavior.Cascade);
+            modelBuilder.Entity<CashierPermissionOverride>().HasOne(c => c.Permission).WithMany(p => p.Overrides).HasForeignKey(c => c.PermissionCode).HasConstraintName("FK_cashier_permission_overrides_permission").OnDelete(DeleteBehavior.Restrict);
+
             // Audit columns on every table (shadow properties, so no entity file owns them):
             // CreatedBy/UpdatedBy NVARCHAR(100), stamped by AuditSaveChangesInterceptor.
             foreach (var entityType in modelBuilder.Model.GetEntityTypes())
             {
                 var builder = modelBuilder.Entity(entityType.ClrType);
-                builder.Property<string>("CreatedBy").HasMaxLength(100);
-                builder.Property<string>("UpdatedBy").HasMaxLength(100);
+                builder.Property<string>("CreatedBy").HasMaxLength(30);
+                builder.Property<string>("UpdatedBy").HasMaxLength(30);
+                builder.Property<int?>("CreatedById");
+                builder.Property<int?>("UpdatedById");
             }
         }
     }

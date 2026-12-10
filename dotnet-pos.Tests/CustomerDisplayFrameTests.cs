@@ -8,7 +8,8 @@ public class CustomerDisplayFrameTests
     public void BuildFrame_TwoFixedWidthAsciiLines_NonAsciiReplaced_NotGarbage()
     {
         var frame = CustomerDisplay.BuildFrame(20, "WELCOME مرحبا", "SCAN ITEM دواء");
-        var bytes = frame.Skip(3).ToArray(); // ESC @ + CLR
+        Assert.Equal(new byte[] { 0x1B, 0x40, 0x1B, 0x51 }, frame.Take(4).ToArray()); // ESC @ + ESC Q
+        var bytes = frame.Skip(4).ToArray();
         var text = System.Text.Encoding.ASCII.GetString(bytes);
 
         var lines = text.Split("\r\n");
@@ -22,7 +23,7 @@ public class CustomerDisplayFrameTests
     public void BuildFrame_ClampsColumns_Truncates_NormalizesNewlines()
     {
         var frame = CustomerDisplay.BuildFrame(999, new string('x', 50) + "\r\njunk", "line2");
-        var text = System.Text.Encoding.ASCII.GetString(frame.Skip(3).ToArray());
+        var text = System.Text.Encoding.ASCII.GetString(frame.Skip(4).ToArray());
         var lines = text.Split("\r\n");
 
         Assert.Equal(40, lines[0].Length); // max width

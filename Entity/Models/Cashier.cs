@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -27,5 +28,33 @@ namespace PharmaApp.Entity.Models
         public bool IsAdmin { get; set; } = false;
 
         public DateTime CreatedOn { get; set; } = DateTime.Now;
+
+        // RBAC Phase 1 extensions (see Pharmacy-App .mdfile/users-permissions-design.md):
+        // contact details, home branch, lockout state and the permission-version counter
+        // bumped on every role/permission change so stale JWTs lose effect immediately.
+        [MaxLength(150)]
+        public string? Email { get; set; }
+
+        [MaxLength(30)]
+        public string? Phone { get; set; }
+
+        [MaxLength(100)]
+        public string? DefaultBranchId { get; set; }
+
+        public bool MustChangePassword { get; set; }
+
+        public int FailedLoginCount { get; set; }
+
+        public DateTime? LockedUntil { get; set; }
+
+        public DateTime? LastLoginAt { get; set; }
+
+        public int PermissionVersion { get; set; } = 1;
+
+        public ICollection<CashierRole> Roles { get; set; } = new List<CashierRole>();
+
+        public ICollection<CashierBranch> Branches { get; set; } = new List<CashierBranch>();
+
+        public ICollection<CashierPermissionOverride> PermissionOverrides { get; set; } = new List<CashierPermissionOverride>();
     }
 }
